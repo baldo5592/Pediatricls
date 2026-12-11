@@ -10,16 +10,17 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PediatricLS">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a2521" media="(prefers-color-scheme: dark)">
 <style>
 /* VOICE: clinical, calm, readable at 3 a.m. in an ambulance
    IDEA: the laminated resus pocket card + colour-zone tape on the trolley
    PICTURE: the live result: big weight, colour zone band, tube size, algorithm badge, drug rows in mg and ml
-   COLOUR and TYPE: white or near-black, ink, one resus red, slate blue support; system sans, tabular numbers
+   COLOUR and TYPE: warm sand ground (light and soft dark), warm ink, terracotta accent for critical values, dusty blue support; system sans, tabular numbers
    LAYOUT: sticky patient bar, quick sheet first, then sections by situation, one column on phone */
-:root{--bg:#fff;--ink:#14181c;--mut:#5b6670;--line:#e2e6e9;--pan:#f3f5f7;--red:#c8102e;--blue:#1f4e79;--chip:#e9eef3;--nls:#0f7b6c;--ep:#1f4e79;--als:#6b3fa0;color-scheme:light}
-:root[data-theme=dark]{--bg:#0e1215;--ink:#e8ecef;--mut:#98a3ac;--line:#273037;--pan:#171d22;--red:#ff5c62;--blue:#8fb8e0;--chip:#1f272e;--nls:#4cc3b0;--ep:#8fb8e0;--als:#b994e6;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1215;--ink:#e8ecef;--mut:#98a3ac;--line:#273037;--pan:#171d22;--red:#ff5c62;--blue:#8fb8e0;--chip:#1f272e;--nls:#4cc3b0;--ep:#8fb8e0;--als:#b994e6;color-scheme:dark}}
+:root{--bg:#faf7f2;--ink:#3a332e;--mut:#7a6f66;--line:#e6ddd1;--pan:#f0e9df;--red:#c9614e;--blue:#5b7a99;--chip:#ebe2d6;--nls:#4f9a8a;--ep:#5b7a99;--als:#8a6fae;color-scheme:light}
+:root[data-theme=dark]{--bg:#2a2521;--ink:#ede6dc;--mut:#b3a89b;--line:#433b34;--pan:#353029;--red:#e8907e;--blue:#9db6cf;--chip:#3d3630;--nls:#7cc3b3;--ep:#9db6cf;--als:#bba3dc;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2a2521;--ink:#ede6dc;--mut:#b3a89b;--line:#433b34;--pan:#353029;--red:#e8907e;--blue:#9db6cf;--chip:#3d3630;--nls:#7cc3b3;--ep:#9db6cf;--als:#bba3dc;color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 h2{font-size:21px;line-height:1.15;margin:0 0 10px}small,.mut{color:var(--mut)}
@@ -68,13 +69,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .hint{font-size:13px;margin:10px 0 0;color:var(--mut)}
 .ban{margin-top:10px;border-left:4px solid var(--blue);background:var(--bg);border-radius:8px;padding:9px 11px;font-size:14px}
 .ban button{margin-top:6px}
-.res{border:2px solid var(--ink);border-radius:16px;overflow:hidden}
+.res{border:2px solid var(--mut);border-radius:16px;overflow:hidden}
 .rz{height:14px}
 .rb{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px}
 .big{font-size:clamp(44px,11vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em}
 .big small{font-size:18px;font-weight:600}
 .tag{display:inline-block;font-size:13px;font-weight:650;padding:3px 8px;border-radius:6px;background:var(--chip);margin-top:6px}
-.tag.est{background:#fff1c2;color:#5a4300}
+.tag.est{background:#f3dfae;color:#5a4300}
 .tube{font-size:clamp(36px,9vw,52px);font-weight:800;line-height:1;color:var(--red)}
 .rk{font-size:13px;color:var(--mut)}
 </style>
@@ -180,6 +181,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .warn{border:2px solid var(--red);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
 </style>
 <section class="sec" id="novita"><h2>Novità e versioni</h2><ul class="cl">
+<li><b>v1.4 · 11/12/2026</b>Nuova palette "Sabbia", più chiara e tenue; tema scuro più morbido.</li>
 <li><b>v1.3 · 11/12/2026</b>Tolte dopamina e milrinone dalle infusioni; parametri vitali spostati subito dopo la scheda rapida.</li>
 <li><b>v1.2 · 11/12/2026</b>Nome PediatricLS; installabile su iPhone e utilizzabile offline; esclusa dai motori di ricerca; autore, versione e avvisi più evidenti.</li>
 <li><b>v1.1 · 11/12/2026</b>Scelta dell'algoritmo NLS / EPALS / ALS con etichette sui valori. NLS (ERC 2025): età gestazionale, peso alla nascita, pressioni, FiO₂, SpO₂ obiettivo, adrenalina 20 mcg/kg. ALS: dosi fisse adulto. EPALS: magnesio 30–50 mg/kg, acido tranexamico 15–20 mg/kg.</li>
@@ -187,7 +189,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 </ul></section>
 <footer class="foot">
 <div class="warn"><b>Strumento di supporto alla decisione, non è un dispositivo medico certificato.</b> Non sostituisce il giudizio clinico, i protocolli locali né il controllo della prescrizione. Chi somministra resta responsabile di verificare dose, concentrazione e controindicazioni.</div>
-<p><b>PediatricLS v1.3</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
+<p><b>PediatricLS v1.4</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
 <p><b>Dettagli</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
 <p>Etichette: <span class="g g-NLS">NLS</span> ERC 2025 Newborn resuscitation (Resuscitation 2025;215:110766) · <span class="g g-EPALS">EPALS</span> ERC 2025 Paediatric Life Support (110767) · <span class="g g-ALS">ALS</span> ERC 2025 Adult ALS (110769). Valori senza etichetta: APLS, BNF for Children, schede tecniche. Concentrazioni = formulazioni comuni in Italia.</p>
 </footer>
