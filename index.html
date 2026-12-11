@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PediatricLS</title>
+<meta name="claude:search" content="PediatricLS: calcolatore d'emergenza dalla nascita ai 18 anni con algoritmo NLS neonatale, EPALS pediatrico o ALS adulto: stima il peso da età o età gestazionale oppure usa il peso reale e calcola tubo endotracheale, profondità, lama, presidi, energia di defibrillazione e dosi in mg e ml dei farmaci di rianimazione, induzione, sedazione, convulsioni, anafilassi e infusioni. Ricorda un nastro pediatrico a zone colore o una scheda tascabile tipo PediSafe, Broselow o APLS.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PediatricLS">
+<meta name="theme-color" content="#c8102e">
+<style>
+/* VOICE: clinical, calm, readable at 3 a.m. in an ambulance
+   IDEA: the laminated resus pocket card + colour-zone tape on the trolley
+   PICTURE: the live result: big weight, colour zone band, tube size, algorithm badge, drug rows in mg and ml
+   COLOUR and TYPE: white or near-black, ink, one resus red, slate blue support; system sans, tabular numbers
+   LAYOUT: sticky patient bar, quick sheet first, then sections by situation, one column on phone */
+:root{--bg:#fff;--ink:#14181c;--mut:#5b6670;--line:#e2e6e9;--pan:#f3f5f7;--red:#c8102e;--blue:#1f4e79;--chip:#e9eef3;--nls:#0f7b6c;--ep:#1f4e79;--als:#6b3fa0;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1215;--ink:#e8ecef;--mut:#98a3ac;--line:#273037;--pan:#171d22;--red:#ff5c62;--blue:#8fb8e0;--chip:#1f272e;--nls:#4cc3b0;--ep:#8fb8e0;--als:#b994e6;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1215;--ink:#e8ecef;--mut:#98a3ac;--line:#273037;--pan:#171d22;--red:#ff5c62;--blue:#8fb8e0;--chip:#1f272e;--nls:#4cc3b0;--ep:#8fb8e0;--als:#b994e6;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h2{font-size:21px;line-height:1.15;margin:0 0 10px}small,.mut{color:var(--mut)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+button,input,select{font:inherit;color:inherit}
+.g{display:inline-block;font-size:11px;font-weight:750;letter-spacing:.02em;border-radius:5px;padding:1px 6px;margin-left:6px;color:#fff;vertical-align:2px;white-space:nowrap}
+.g-NLS{background:var(--nls)}.g-EPALS{background:var(--ep)}.g-ALS{background:var(--als)}
+:root[data-theme=dark] .g,.g{color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 0}
+.zone{width:14px;align-self:stretch;border-radius:4px;border:1px solid var(--line);flex:none}
+.bw{font-size:26px;font-weight:750;line-height:1;white-space:nowrap}
+.bw small{font-size:13px;font-weight:500}
+.bi{font-size:13px;color:var(--mut);line-height:1.3}
+.bar .g{margin-left:auto;font-size:14px;padding:4px 10px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;text-decoration:none;color:var(--ink);background:var(--chip);border-radius:999px;padding:7px 12px;font-size:14px;white-space:nowrap}
+</style>
+<header class="top"><div class="wrap">
+  <div class="bar"><span class="zone" id="zb"></span><div><div class="bw" id="bw">– kg</div><div class="bi" id="bi">Inserisci età o peso</div></div><span class="g" id="bg"></span></div>
+  <nav class="nav" aria-label="Sezioni">
+    <a href="#rapida">Rapida</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#par">Parametri</a>
+  </nav>
+</div></header>
+
+<style>
+.hero{padding:16px 0 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.in{background:var(--pan);border-radius:14px;padding:14px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{min-height:42px;border:0;background:none;border-radius:9px;font-size:15px;font-weight:650;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.row{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input[type=number],input[type=search],select{width:100%;height:48px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 12px;font-size:18px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pre button,.btn{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 11px;font-size:14px;cursor:pointer}
+.pre button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:13px;margin:10px 0 0;color:var(--mut)}
+.ban{margin-top:10px;border-left:4px solid var(--blue);background:var(--bg);border-radius:8px;padding:9px 11px;font-size:14px}
+.ban button{margin-top:6px}
+.res{border:2px solid var(--ink);border-radius:16px;overflow:hidden}
+.rz{height:14px}
+.rb{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px}
+.big{font-size:clamp(44px,11vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.big small{font-size:18px;font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:650;padding:3px 8px;border-radius:6px;background:var(--chip);margin-top:6px}
+.tag.est{background:#fff1c2;color:#5a4300}
+.tube{font-size:clamp(36px,9vw,52px);font-weight:800;line-height:1;color:var(--red)}
+.rk{font-size:13px;color:var(--mut)}
+</style>
+<main class="wrap">
+<section class="hero" id="calc">
+  <div class="in">
+    <div class="seg" role="group" aria-label="Algoritmo" id="seg">
+      <button type="button" data-m="auto">Auto</button><button type="button" data-m="NLS">NLS</button><button type="button" data-m="EPALS">EPALS</button><button type="button" data-m="ALS">ALS</button>
+    </div>
+    <div class="row" id="rAge">
+      <div><label for="ay">Anni</label><input id="ay" type="number" inputmode="decimal" min="0" max="18" step="1" value="5"></div>
+      <div><label for="am">Mesi</label><input id="am" type="number" inputmode="numeric" min="0" max="11" step="1" placeholder="0"></div>
+      <div><label for="wk">Peso reale (kg)</label><input id="wk" type="number" inputmode="decimal" min="0.3" max="150" step="0.1" placeholder="se noto"></div>
+    </div>
+    <div class="row" id="rGa" hidden>
+      <div style="grid-column:span 2"><label for="ga">Età gestazionale (settimane)</label><input id="ga" type="number" inputmode="numeric" min="22" max="43" step="1" value="40"></div>
+      <div><label for="wn">Peso alla nascita (kg)</label><input id="wn" type="number" inputmode="decimal" min="0.3" max="6" step="0.05" placeholder="se noto"></div>
+    </div>
+    <div class="pre" id="pre"></div>
+    <div class="ban" id="ban" hidden></div>
+    <p class="hint">Se inserisci il peso, i calcoli usano quello. Senza età, l'età viene stimata dal peso. <button class="btn" id="clr" type="button">Azzera</button></p>
+  </div>
+  <div class="res" aria-live="polite">
+    <div class="rz" id="rz"></div>
+    <div class="rb">
+      <div><div class="rk">Peso per il calcolo</div><div class="big" id="rw">–</div><span class="tag" id="rt">–</span></div>
+      <div><div class="rk" id="rtk">Tubo cuffiato (ID mm)</div><div class="tube" id="rtube">–</div><div class="rk" id="rtube2"></div></div>
+      <div style="grid-column:1/-1" class="rk" id="rzone"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec{padding:22px 0 6px;scroll-margin-top:120px}
+.src{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+.qg,.dfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dfg{margin-bottom:8px}
+@media(max-width:760px){.qg,.dfg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.q{background:var(--pan);border-radius:12px;padding:10px 12px}
+.q b{display:block;font-size:22px;line-height:1.15}
+.q span{font-size:13px;color:var(--mut)}
+.q.r b{color:var(--red)}
+.tb{width:100%;border-collapse:collapse;font-size:15px}
+.tb td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tb td:first-child{color:var(--mut);width:42%}
+.tb td b{font-size:17px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dn b{font-size:16px}.rt{font-size:12px;font-weight:650;background:var(--chip);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.dn small{display:block;font-size:13px}
+.dv{text-align:right;white-space:nowrap}
+.dv b{display:block;font-size:19px;line-height:1.2}
+.dv span{display:block;font-size:16px;font-weight:650;color:var(--red)}
+.dv small{display:block;font-size:12px}
+.dx{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.mx{font-style:normal;font-size:11px;font-weight:700;color:var(--bg);background:var(--mut);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:2px}
+.srch{margin:6px 0 2px}
+.note{background:var(--pan);border-radius:12px;padding:12px 14px;font-size:15px}
+</style>
+<section class="sec" id="rapida"><h2>Scheda rapida</h2><div class="qg" id="qg"></div></section>
+<section class="sec" id="vie"><h2>Vie aeree e presidi</h2><p class="src" id="s-vie"></p><table class="tb" id="eq"></table></section>
+
+<div class="srch" data-x><label for="q">Cerca farmaco</label><input id="q" type="search" placeholder="es. ketamina, adenosina…" autocomplete="off"></div>
+<section class="sec" id="arresto"><h2 id="h-arr">Rianimazione</h2><p class="src" id="s-arr"></p><div class="dfg" id="df"></div><div id="d-arr"></div></section>
+<section class="sec" id="nlsx" hidden><div class="note">In modalità NLS sono mostrati solo rianimazione alla nascita, presidi, liquidi e parametri. Per sedazione, analgesia e altri farmaci nel neonato usa il prontuario neonatale: molte dosi pediatriche non valgono, soprattutto nel pretermine.</div></section>
+<section class="sec" id="rsi" data-x><h2>Intubazione in sequenza rapida e anestesia</h2><p class="src">Dosi farmacologiche per peso, non da linee guida di rianimazione.</p><div id="d-rsi"></div></section>
+<section class="sec" id="sed" data-x><h2>Sedazione e analgesia</h2><div id="d-sed"></div></section>
+<section class="sec" id="conv" data-x><h2>Stato di male e ipertensione endocranica</h2><div id="d-conv"></div></section>
+<section class="sec" id="resp" data-x><h2>Anafilassi, asma, croup</h2><div id="d-resp"></div></section>
+<section class="sec" id="meta" data-x><h2>Metabolico, antidoti, emorragia</h2><div id="d-meta"></div><h2 style="margin-top:18px;font-size:18px">Anestetici locali: dose massima</h2><div id="d-la"></div></section>
+
+<style>
+.ic{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.ic h3{font-size:17px;margin:0}
+.ic p{margin:4px 0 8px;font-size:14px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch span{background:var(--chip);border-radius:8px;padding:5px 9px;font-size:14px;white-space:nowrap}
+.ch b{color:var(--red)}
+.cc{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--pan);border-radius:12px;padding:12px}
+.cc .o{grid-column:1/-1;font-size:22px;font-weight:750}
+</style>
+<section class="sec" id="inf" data-x><h2>Infusioni continue</h2>
+<p class="src">Diluizione in 50 ml (SF o G5%) con regola basata sul peso, limitata a una concentrazione massima per i pazienti più grandi. Controlla sempre la concentrazione in uso nel tuo reparto.</p>
+<div id="d-inf"></div>
+<h3 style="font-size:17px;margin:16px 0 8px">Calcolatore libero</h3>
+<div class="cc">
+  <div><label for="cc1">Concentrazione</label><input id="cc1" type="number" inputmode="decimal" value="100"></div>
+  <div><label for="cu1">Unità</label><select id="cu1"><option value="mcg">mcg/ml</option><option value="mg">mg/ml</option><option value="U">U/ml</option></select></div>
+  <div><label for="cc2">Dose</label><input id="cc2" type="number" inputmode="decimal" value="0.1"></div>
+  <div><label for="cu2">Unità</label><select id="cu2"><option value="mcg|min">mcg/kg/min</option><option value="mcg|h">mcg/kg/h</option><option value="mg|h">mg/kg/h</option><option value="mg|min">mg/kg/min</option><option value="U|h">U/kg/h</option></select></div>
+  <div class="o" id="cco">–</div>
+</div>
+</section>
+
+<section class="sec" id="liq"><h2>Liquidi ed emoderivati</h2><table class="tb" id="fl"></table></section>
+<section class="sec" id="par"><h2>Parametri vitali e ventilazione</h2><p class="src" id="s-par"></p><table class="tb" id="vt"></table></section>
+
+<style>
+.foot{padding:24px 0 calc(40px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line);margin-top:20px}
+</style>
+<footer class="foot">
+<p><b>PediatricLS</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
+<p>Etichette: <span class="g g-NLS">NLS</span> ERC 2025 Newborn resuscitation (Resuscitation 2025;215:110766) · <span class="g g-EPALS">EPALS</span> ERC 2025 Paediatric Life Support (110767) · <span class="g g-ALS">ALS</span> ERC 2025 Adult ALS (110769). Valori senza etichetta: APLS, BNF for Children, schede tecniche. Concentrazioni = formulazioni comuni in Italia.</p>
+</footer>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ay=$('#ay'),am=$('#am'),wk=$('#wk'),ga=$('#ga'),wn=$('#wn');
+let MODE='auto';
+const nf=x=>{if(x==null||!isFinite(x))return '–';let v;const a=Math.abs(x);if(a>=100)v=Math.round(x);else if(a>=10)v=Math.round(x*10)/10;else if(a>=1)v=Math.round(x*100)/100;else v=+x.toPrecision(2);return String(v).replace('.',',')};
+const tf1=x=>x.toFixed(1).replace('.',',');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gt=g=>g?`<span class="g g-${g}">${g}</span>`:'';
+const ZONES=[[3,6,'Grigio','#9aa0a6'],[6,8,'Rosa','#f4a6c0'],[8,10,'Rosso','#e03a3a'],[10,12,'Viola','#8e5bd0'],[12,15,'Giallo','#f2c94c'],[15,19,'Bianco','#ffffff'],[19,24,'Blu','#3a7bd5'],[24,30,'Arancio','#f2994a'],[30,36.5,'Verde','#3fae6b']];
+const TEEN={12:43,13:46,14:50,15:55,16:58,17:60,18:62};
+const BW=[[22,0.5],[24,0.65],[26,0.9],[28,1.15],[30,1.45],[32,1.8],[34,2.25],[36,2.75],[38,3.15],[40,3.45],[42,3.65],[43,3.7]];
+
+function estW(y,m){const mo=y*12+m;if(mo<12)return 0.5*mo+4;if(y<=5)return 2*y+8;if(y<=12)return 3*y+7;const a=TEEN[Math.min(y,18)],b=TEEN[Math.min(y+1,18)];return a+(b-a)*m/12}
+function estBW(g){g=Math.max(22,Math.min(43,g));for(let i=0;i<BW.length-1;i++){const[a,x]=BW[i],[b,y]=BW[i+1];if(g>=a&&g<=b)return x+(y-x)*(g-a)/(b-a)}return 3.5}
+function ageFromW(w){
+  if(w<10)return Math.max(0,(w-4)*2)/12;
+  let a;if(w<=18)a=(w-8)/2;else if(w<25)a=5+(w-18)/7;else if(w<=43)a=(w-7)/3;
+  else{a=18;const k=Object.keys(TEEN).map(Number);for(let i=0;i<k.length-1;i++){const lo=TEEN[k[i]],hi=TEEN[k[i+1]];if(w>=lo&&w<hi){a=k[i]+(w-lo)/(hi-lo);break}}}
+  return Math.round(a*2)/2;
+}
+const ageTxt=a=>{if(a<1){const m=Math.round(a*12);return m<1?'neonato':m+(m===1?' mese':' mesi')}const y=Math.floor(a),m=Math.round((a-y)*12);return y+(y===1?' anno':' anni')+(m?' '+m+' m':'')};
+
+/* ---------- equipment ---------- */
+function ett(a,w){
+  const y=Math.floor(a);
+  if(a<1/12){
+    const u=w<1?'2,5':w<2?'3,0':w<3?'3,0–3,5':'3,5';
+    return {c:w>=3?3.0:null,u,cTxt:w>=3?'3,0':'non cuffiato',dep:w+6,note:'Neonato: profondità ≈ peso + 6 cm'};
+  }
+  let c;if(a<8/12)c=3.0;else if(a<2)c=3.5;else c=Math.floor((y/4+3.5)*2)/2;
+  c=Math.min(c,7.5);
+  let u;if(a<0.5)u='3,5';else if(a<1)u='3,5–4,0';else{const x=Math.round((y/4+4)*2)/2;u=tf1(Math.min(x,8))}
+  const dep=a<1?3*c:y/2+12;
+  return {c,u,cTxt:tf1(c),dep,nas:a>=1?y/2+15:null};
+}
+function nlsDepth(g){return g<25?5.5:g<27?6:g<30?6.5:g<33?7:g<35?7.5:g<38?8:g<41?8.5:9}
+function blade(a){if(a<1/12)return 'Miller 0–1';if(a<1)return 'Miller 1 (o Mac 1)';if(a<2)return 'Mac 1 / Miller 1';if(a<8)return 'Mac 2';if(a<12)return 'Mac 2–3';return 'Mac 3 (3–4)'}
+function igel(w){return w<2?'—':w<5?'1':w<12?'1,5':w<25?'2':w<35?'2,5':w<60?'3':w<90?'4':'5'}
+function lma(w){return w<5?'1':w<10?'1,5':w<20?'2':w<30?'2,5':w<50?'3':w<70?'4':'5'}
+function guedel(a){return a<1/12?'40–50 mm':a<1?'50–60 mm':a<3?'60 mm':a<8?'70 mm':a<12?'80 mm':'80–90 mm'}
+function mask(a){return a<1/12?'0–1':a<1?'1':a<4?'2':a<10?'3':'4'}
+function even(x){return Math.max(6,Math.round(x/2)*2)}
+function uc(w){return w<5?'5–6 Fr (sondino)':w<10?'6–8 Fr':w<20?'8–10 Fr':w<30?'10 Fr':w<50?'12 Fr':'12–14 Fr'}
+function vit(a){
+  if(a<1)return{rr:'30–40',hr:'110–160',sbp:'80–90',min:a<1/12?60:70,cpr:25,dep:'≈ 4 cm (1/3 torace)',tech:'2 pollici a mani avvolgenti'};
+  if(a<2)return{rr:'25–35',hr:'100–150',sbp:'85–95',min:70+2*Math.floor(a),cpr:20,dep:'≈ 5 cm (1/3 torace)',tech:'1 mano'};
+  if(a<5)return{rr:'25–30',hr:'95–140',sbp:'85–100',min:70+2*Math.floor(a),cpr:20,dep:'≈ 5 cm (1/3 torace)',tech:'1 o 2 mani'};
+  if(a<=12)return{rr:'20–25',hr:'80–120',sbp:'90–110',min:Math.floor(a)>10?90:70+2*Math.floor(a),cpr:a<8?20:15,dep:'≈ 5 cm (1/3 torace)',tech:'2 mani'};
+  return{rr:'15–20',hr:'60–100',sbp:'100–120',min:90,cpr:10,dep:'5–6 cm',tech:'2 mani'};
+}
+
+/* ---------- drugs ----------
+ k:[per kg lo, hi] in unit u; max cap; c conc (u/ml); cl label; p prep; t note; f custom; g guideline tag */
+const IMband=a=>a<6?150:a<12?300:500;
+const fx=(v,ml,cl)=>()=>({v,ml,cl});
+const D=[
+ {s:'arr',g:'EPALS',n:'Adrenalina (arresto)',r:'EV/IO',k:[10],u:'mcg',max:1000,c:100,cl:'100 mcg/ml',p:'1 mg + SF a 10 ml',t:'Non defibrillabile: subito. Defibrillabile: dopo il 3° shock. Poi ogni 3–5 min.'},
+ {s:'arr',g:'EPALS',n:'Amiodarone',r:'EV/IO',k:[5],u:'mg',max:300,c:50,cl:'50 mg/ml',t:'Dopo il 3° e il 5° shock. Fuori dall\'arresto: 5 mg/kg in 20–60 min (in G5%).'},
+ {s:'arr',g:'EPALS',n:'Lidocaina (alternativa)',r:'EV/IO',k:[1],u:'mg',max:100,c:20,cl:'2% = 20 mg/ml',t:'Se amiodarone non disponibile.'},
+ {s:'arr',n:'Adenosina 1ª dose',r:'EV',k:[0.1],u:'mg',max:6,c:3,cl:'3 mg/ml',t:'Bolo rapido + flush SF 5–10 ml, vena prossimale. Monitor ECG.'},
+ {s:'arr',n:'Adenosina 2ª dose',r:'EV',k:[0.2],u:'mg',max:12,c:3,cl:'3 mg/ml'},
+ {s:'arr',g:'EPALS',n:'Atropina',r:'EV/IO',k:[20],u:'mcg',max:500,c:100,cl:'100 mcg/ml',p:'0,5 mg + SF a 5 ml',t:'Bradicardia da ipertono vagale o blocco AV. Non raccomandata come premedicazione di routine all\'intubazione.'},
+ {s:'arr',g:'EPALS',n:'Adrenalina bolo (bradicardia)',r:'EV/IO',k:[1,2],u:'mcg',c:10,cl:'10 mcg/ml',p:'1 mg + SF a 100 ml',t:'Bradicardia con ipoperfusione nonostante O₂ e ventilazione; in alternativa infusione. Adolescenti: 10–20 mcg per bolo.'},
+ {s:'arr',g:'EPALS',n:'Calcio gluconato 10%',r:'EV/IO lento',k:[50],u:'mg',max:2000,c:100,cl:'100 mg/ml',t:'= 0,5 ml/kg (max 20 ml). IperK con alterazioni ECG, ipocalcemia, tossicità Ca-antagonisti.'},
+ {s:'arr',n:'Calcio cloruro 10%',r:'EV/IO',k:[20],u:'mg',max:1000,c:100,cl:'100 mg/ml',t:'= 0,2 ml/kg (max 10 ml). Preferibile CVC/IO: lesivo se stravasa.'},
+ {s:'arr',n:'Sodio bicarbonato 8,4%',r:'EV/IO',k:[1],u:'mEq',max:50,c:1,cl:'1 mEq/ml',t:'Lattanti: diluire 1:1 (4,2%). IperK, tossicità da triciclici, arresto prolungato.'},
+ {s:'arr',g:'EPALS',n:'Magnesio solfato',r:'EV',k:[30,50],u:'mg',max:2000,c:100,cl:'10% = 100 mg/ml',t:'Torsione di punta, ipomagnesemia. In 10–20 min (in arresto: bolo rapido).'},
+
+ {s:'nls',g:'NLS',n:'Adrenalina',r:'EV/CVO/IO',k:[20],u:'mcg',c:100,cl:'100 mcg/ml',p:'1 mg + SF a 10 ml',t:'Se FC <60/min dopo 30 s di compressioni con ventilazione efficace. Ripetere ogni 4 min.'},
+ {s:'nls',g:'NLS',n:'Adrenalina endotracheale',r:'ET',k:[100],u:'mcg',c:100,cl:'100 mcg/ml',t:'Solo se intubato e senza accesso CVO/IO.'},
+ {s:'nls',g:'NLS',n:'Volume',r:'EV/CVO/IO',k:[10],u:'ml',t:'Emazie 0 Rh negativo o cristalloide isotonico, se sospetta perdita ematica o nessuna risposta.'},
+ {s:'nls',g:'NLS',n:'Glucosio 10%',r:'EV/CVO',k:[2],u:'ml',t:'= 200 mg/kg, solo se glicemia bassa (<2,6 mmol/l ≈ 47 mg/dl).'},
+ {s:'nls',g:'NLS',n:'Sodio bicarbonato',r:'—',f:()=>({v:'non raccomandato'}),x:()=>'ERC 2025',t:'Non più raccomandato nella rianimazione neonatale.'},
+
+ {s:'als',g:'ALS',n:'Adrenalina',r:'EV/IO',f:fx('1 mg','10 ml','100 mcg/ml'),x:()=>'dose fissa adulto',t:'Non defibrillabile: il prima possibile. Defibrillabile: dopo il 3° shock. Poi ogni 3–5 min.'},
+ {s:'als',g:'ALS',n:'Amiodarone',r:'EV/IO',f:fx('300 mg','6 ml','50 mg/ml'),x:()=>'dopo il 3° shock',t:'150 mg (3 ml) dopo il 5° shock. Diluire in G5% a 20 ml.'},
+ {s:'als',g:'ALS',n:'Lidocaina (alternativa)',r:'EV/IO',f:fx('100 mg','5 ml','2% = 20 mg/ml'),x:()=>'dopo il 3° shock',t:'50 mg dopo il 5° shock.'},
+ {s:'als',g:'ALS',n:'Adenosina',r:'EV',f:fx('6 mg','2 ml','3 mg/ml'),x:()=>'poi 12 mg, poi 18 mg',t:'Bolo rapido + flush, monitor ECG.'},
+ {s:'als',g:'ALS',n:'Atropina',r:'EV',f:fx('500 mcg','1 ml','0,5 mg/ml'),x:()=>'ogni 3–5 min, max 3 mg',t:'Bradicardia con segni avversi.'},
+ {s:'als',n:'Magnesio solfato',r:'EV',f:fx('2 g','20 ml','10% = 100 mg/ml'),x:()=>'dose fissa adulto',t:'Torsione di punta, ipomagnesemia.'},
+ {s:'als',n:'Calcio cloruro 10%',r:'EV',f:fx('1 g','10 ml','100 mg/ml'),x:()=>'dose fissa adulto',t:'IperK, ipocalcemia, tossicità Ca-antagonisti. Calcio gluconato 10%: 30 ml.'},
+ {s:'als',n:'Sodio bicarbonato 8,4%',r:'EV',f:fx('50 mEq','50 ml','1 mEq/ml'),x:()=>'dose fissa adulto',t:'IperK, tossicità da triciclici.'},
+ {s:'als',n:'Glucosio 10% (ipoglicemia)',r:'EV',f:fx('15–20 g','150–200 ml','0,1 g/ml'),x:()=>'in 15 min'},
+
+ {s:'rsi',n:'Ketamina',r:'EV',k:[1,2],u:'mg',c:10,cl:'10 mg/ml',p:'50 mg (1 ml) + SF a 5 ml',t:'Prima scelta nell\'instabile emodinamico.'},
+ {s:'rsi',n:'Propofol 1%',r:'EV',k:[2,3],u:'mg',c:10,cl:'10 mg/ml',t:'Lattanti/bambini piccoli spesso 3–4 mg/kg. Instabile: 0,5–1 mg/kg o evitare.'},
+ {s:'rsi',n:'Tiopentale',r:'EV',k:[3,5],u:'mg',c:25,cl:'25 mg/ml',p:'500 mg in 20 ml',t:'Neonati 2–3 mg/kg. Ipotensione.'},
+ {s:'rsi',n:'Etomidate',r:'EV',k:[0.3],u:'mg',c:2,cl:'2 mg/ml',t:'Soppressione surrenalica: evitare nello shock settico.'},
+ {s:'rsi',n:'Fentanyl (induzione)',r:'EV',k:[1,3],u:'mcg',c:50,cl:'50 mcg/ml',t:'Rigidità toracica con boli rapidi alti.'},
+ {s:'rsi',n:'Rocuronio (RSI)',r:'EV',k:[1,1.2],u:'mg',c:10,cl:'10 mg/ml',t:'Dose standard non RSI: 0,6 mg/kg.'},
+ {s:'rsi',n:'Succinilcolina',r:'EV',f:(w,a)=>{const k=a<1?[2,2]:[1,1.5];return dose({k,u:'mg',max:150,c:50,cl:'50 mg/ml'},w)},x:a=>a<1?'2 mg/kg (<1 anno) · max 150 mg':'1–1,5 mg/kg · max 150 mg',t:'IM 4 mg/kg se nessun accesso. Bradicardia nei piccoli; controindicata in iperK, miopatie, ustioni/immobilizzazione >48–72 h.'},
+ {s:'rsi',n:'Cisatracurio',r:'EV',k:[0.15,0.2],u:'mg',c:2,cl:'2 mg/ml'},
+ {s:'rsi',n:'Sugammadex (blocco moderato–profondo)',r:'EV',k:[2,4],u:'mg',c:100,cl:'100 mg/ml',t:'2 mg/kg se TOF ≥2 risposte; 4 mg/kg se blocco profondo (PTC 1–2).'},
+ {s:'rsi',n:'Sugammadex (reversal immediato)',r:'EV',k:[16],u:'mg',c:100,cl:'100 mg/ml',t:'Dopo rocuronio 1,2 mg/kg, "can\'t intubate". Dati pediatrici limitati.'},
+ {s:'rsi',n:'Neostigmina',r:'EV',k:[50],u:'mcg',max:2500,c:500,cl:'0,5 mg/ml',t:'Associare atropina 20 mcg/kg o glicopirrolato 10 mcg/kg.'},
+ {s:'rsi',n:'Glicopirrolato',r:'EV',k:[10],u:'mcg',max:500,c:200,cl:'0,2 mg/ml',t:'Con neostigmina o come antisialagogo (5 mcg/kg).'},
+
+ {s:'sed',n:'Ketamina (sedazione procedurale)',r:'EV',k:[1,1.5],u:'mg',c:10,cl:'10 mg/ml',p:'diluita',t:'Ripetere 0,5 mg/kg. Analgesia: 0,1–0,3 mg/kg.'},
+ {s:'sed',n:'Ketamina (sedazione)',r:'IM',k:[4,5],u:'mg',c:50,cl:'50 mg/ml'},
+ {s:'sed',n:'Ketamina (analgesia)',r:'IN',k:[1,1.5],u:'mg',c:50,cl:'50 mg/ml',t:'Atomizzatore, max ~1 ml per narice.'},
+ {s:'sed',n:'Midazolam',r:'EV',k:[0.05,0.1],u:'mg',max:2.5,c:1,cl:'1 mg/ml',p:'5 mg + SF a 5 ml',t:'Per bolo, titolare. Depressione respiratoria con oppioidi.'},
+ {s:'sed',n:'Midazolam',r:'IN',k:[0.2,0.3],u:'mg',max:10,c:5,cl:'5 mg/ml'},
+ {s:'sed',n:'Midazolam (premedicazione)',r:'OS',k:[0.5],u:'mg',max:15,t:'20–30 min prima.'},
+ {s:'sed',n:'Dexmedetomidina',r:'IN',k:[2,3],u:'mcg',max:100,c:100,cl:'100 mcg/ml',t:'Onset 20–30 min. Bradicardia.'},
+ {s:'sed',n:'Propofol (sedazione)',r:'EV',k:[0.5,1],u:'mg',c:10,cl:'10 mg/ml',t:'Boli successivi 0,5 mg/kg.'},
+ {s:'sed',n:'Fentanyl',r:'EV',k:[0.5,1],u:'mcg',max:50,c:10,cl:'10 mcg/ml',p:'100 mcg + SF a 10 ml',t:'Per bolo analgesico, titolare.'},
+ {s:'sed',n:'Fentanyl',r:'IN',k:[1.5],u:'mcg',max:100,c:50,cl:'50 mcg/ml',t:'Ripetibile 0,5–1 mcg/kg dopo 10 min.'},
+ {s:'sed',n:'Morfina',r:'EV',k:[0.05,0.1],u:'mg',max:10,c:1,cl:'1 mg/ml',p:'10 mg + SF a 10 ml',t:'<6 mesi: 0,025–0,05 mg/kg con monitoraggio.'},
+ {s:'sed',n:'Paracetamolo',r:'EV',f:(w)=>{const k=w<10?7.5:15;const v=Math.min(k*w,1000);return{v:nf(v)+' mg',ml:nf(v/10)+' ml',cl:'10 mg/ml'}},x:(a,w)=>w<10?'7,5 mg/kg · max 30 mg/kg/die':w<=33?'15 mg/kg · max 60 mg/kg/die':w<=50?'15 mg/kg · max 60 mg/kg/die (≤3 g)':'1 g · max 4 g/die'},
+ {s:'sed',n:'Ibuprofene',r:'OS',k:[10],u:'mg',max:400,c:20,cl:'20 mg/ml',t:'>3 mesi. Ogni 6–8 h.'},
+ {s:'sed',n:'Ondansetron',r:'EV',k:[0.1,0.15],u:'mg',max:4,c:2,cl:'2 mg/ml'},
+
+ {s:'conv',n:'Midazolam',r:'buccale',k:[0.3],u:'mg',max:10,c:5,cl:'5 mg/ml',t:'Siringhe preriempite per età: 3–11 mesi 2,5 mg · 1–4 a 5 mg · 5–9 a 7,5 mg · 10–17 a 10 mg.'},
+ {s:'conv',n:'Midazolam',r:'IN / IM',k:[0.2],u:'mg',max:10,c:5,cl:'5 mg/ml'},
+ {s:'conv',n:'Midazolam',r:'EV/IO',k:[0.1,0.15],u:'mg',max:10,c:1,cl:'1 mg/ml',p:'5 mg + SF a 5 ml'},
+ {s:'conv',n:'Diazepam',r:'rettale',k:[0.5],u:'mg',max:10,t:'Microclismi da 5 e 10 mg.'},
+ {s:'conv',n:'Diazepam',r:'EV',k:[0.2,0.3],u:'mg',max:10,c:5,cl:'5 mg/ml',t:'Lento, 2–5 min.'},
+ {s:'conv',n:'Lorazepam',r:'EV',k:[0.1],u:'mg',max:4,c:4,cl:'4 mg/ml'},
+ {s:'conv',n:'Levetiracetam',r:'EV',k:[40],u:'mg',max:3000,c:100,cl:'100 mg/ml',t:'2ª linea. In 5–15 min, diluito.'},
+ {s:'conv',n:'Fenitoina',r:'EV',k:[20],u:'mg',max:2000,c:50,cl:'50 mg/ml',t:'In 20 min, solo in SF, monitor ECG e PA.'},
+ {s:'conv',n:'Fenobarbital',r:'EV',k:[20],u:'mg',max:1000,t:'In 20 min. Depressione respiratoria (soprattutto dopo benzodiazepine).'},
+ {s:'conv',n:'Acido valproico',r:'EV',k:[40],u:'mg',max:3000,c:100,cl:'100 mg/ml',t:'In 5–10 min. Evitare <2 anni, epatopatia, sospetta malattia mitocondriale/metabolica.'},
+ {s:'conv',n:'NaCl 3%',r:'EV',k:[3,5],u:'ml',max:250,t:'In 10–20 min. Ipertensione endocranica o iponatriemia sintomatica (convulsioni: 2–3 ml/kg).'},
+ {s:'conv',n:'Mannitolo 18%',r:'EV',k:[0.5,1],u:'g',c:0.18,cl:'18% = 0,18 g/ml',t:'In 15–20 min. Diuresi osmotica.'},
+
+ {s:'resp',n:'Adrenalina (anafilassi)',r:'IM',f:(w,a)=>{const b=IMband(a);const kw=Math.min(10*w,500);return{v:b+' mcg',ml:nf(b/1000)+' ml',cl:'1 mg/ml',sub:'per peso (10 mcg/kg): '+nf(kw)+' mcg'}},x:a=>a<6?'<6 anni: 150 mcg':a<12?'6–12 anni: 300 mcg':'>12 anni: 500 mcg (300 se piccolo/prepubere)',t:'Coscia anterolaterale. Ripetere dopo 5 min se non migliora. Refrattaria: infusione.'},
+ {s:'resp',n:'Adrenalina aerosol (croup / edema)',r:'neb',k:[0.5],u:'ml',max:5,t:'Adrenalina 1 mg/ml pura, diluire a 4–5 ml con SF se volume piccolo.'},
+ {s:'resp',n:'Salbutamolo aerosol',r:'neb',f:(w,a)=>({v:a<5?'2,5 mg':'5 mg',ml:a<5?'0,5 ml':'1 ml',cl:'5 mg/ml'}),x:a=>a<5?'<5 anni: 2,5 mg':'≥5 anni: 5 mg',t:'Ripetibile ogni 20 min o in continuo. Anche nell\'iperK.'},
+ {s:'resp',n:'Ipratropio aerosol',r:'neb',f:(w,a)=>({v:a<12?'250 mcg':'500 mcg',ml:a<12?'1 ml':'2 ml',cl:'250 mcg/ml'}),x:a=>a<12?'<12 anni: 250 mcg':'≥12 anni: 500 mcg',t:'Con salbutamolo, ogni 20 min per 3 dosi.'},
+ {s:'resp',n:'Salbutamolo EV (bolo)',r:'EV',k:[15],u:'mcg',max:250,t:'In 10 min. Poi infusione 1–2 mcg/kg/min (vedi Infusioni). Monitor K⁺ e lattati.'},
+ {s:'resp',n:'Magnesio solfato (asma)',r:'EV',k:[40],u:'mg',max:2000,c:100,cl:'100 mg/ml',t:'In 20 min.'},
+ {s:'resp',n:'Idrocortisone',r:'EV',k:[4],u:'mg',max:100,t:'Asma grave.'},
+ {s:'resp',n:'Metilprednisolone',r:'EV',k:[1,2],u:'mg',max:60},
+ {s:'resp',n:'Desametasone (croup)',r:'OS/EV/IM',k:[0.15,0.6],u:'mg',max:12,c:4,cl:'4 mg/ml',t:'Croup lieve 0,15 mg/kg; grave 0,6 mg/kg.'},
+ {s:'resp',n:'Clorfenamina',r:'EV/IM',f:(w,a)=>{let v=a<0.5?Math.min(0.25*w,2.5):a<6?2.5:a<12?5:10;return{v:nf(v)+' mg',ml:nf(v/10)+' ml',cl:'10 mg/ml'}},x:a=>a<0.5?'<6 mesi: 250 mcg/kg':a<6?'6 mesi–6 anni: 2,5 mg':a<12?'6–12 anni: 5 mg':'>12 anni: 10 mg',t:'Solo sintomi cutanei, dopo adrenalina.'},
+
+ {s:'meta',g:'EPALS',n:'Glucosio 10% (ipoglicemia)',r:'EV/IO',k:[2],u:'ml',max:250,t:'= 0,2 g/kg. Per os: 0,3 g/kg.'},
+ {s:'meta',g:'EPALS',n:'Insulina rapida (iperK)',r:'EV',k:[0.1],u:'U',max:10,t:'Con glucosio 10% 5 ml/kg (max 250 ml). Controllo glicemia ogni 15–30 min.'},
+ {s:'meta',g:'EPALS',n:'Glucosio 10% (con insulina)',r:'EV',k:[5],u:'ml',max:250},
+ {s:'meta',g:'EPALS',n:'Idrocortisone (shock settico refrattario)',r:'EV',k:[1,2],u:'mg',max:100},
+ {s:'meta',n:'Idrocortisone (crisi surrenalica)',r:'EV/IM',f:(w,a)=>({v:a<1?'25 mg':a<6?'50 mg':'100 mg'}),x:a=>a<1?'<1 anno: 25 mg':a<6?'1–5 anni: 50 mg':'≥6 anni: 100 mg',t:'Poi 2 mg/kg ogni 6 h o in infusione.'},
+ {s:'meta',n:'Naloxone (intossicazione oppioidi)',r:'EV/IO/IM',k:[0.1],u:'mg',max:2,c:0.4,cl:'0,4 mg/ml',t:'Ripetibile. Emivita breve: considerare infusione.'},
+ {s:'meta',n:'Naloxone (depressione iatrogena)',r:'EV',k:[1,4],u:'mcg',c:40,cl:'40 mcg/ml',p:'0,4 mg + SF a 10 ml',t:'Titolare ogni 2 min per non annullare l\'analgesia.'},
+ {s:'meta',n:'Flumazenil',r:'EV',k:[10],u:'mcg',max:200,c:100,cl:'0,1 mg/ml',t:'Ripetibile ogni minuto, max cumulativo 50 mcg/kg o 1 mg. Rischio convulsioni.'},
+ {s:'meta',g:'EPALS',n:'Acido tranexamico',r:'EV',k:[15,20],u:'mg',max:1000,c:100,cl:'100 mg/ml',t:'In 10 min, poi 2 mg/kg/h per 8 h.'},
+ {s:'meta',n:'Emulsione lipidica 20% (LAST)',r:'EV',k:[1.5],u:'ml',t:'Bolo in 1 min, poi 15 ml/kg/h. Ripetere bolo fino a 2 volte, raddoppiare infusione. Max cumulativo 12 ml/kg.'},
+ {s:'meta',n:'Dantrolene (ipertermia maligna)',r:'EV',k:[2.5],u:'mg',t:'Ripetere fino a 10 mg/kg. Flaconi da 20 mg ricostituiti con 60 ml di acqua ppi.',vials:20},
+ {s:'meta',n:'Emazie concentrate',r:'EV',k:[10,15],u:'ml',t:'Emorragia: emoderivati precoci, cristalloidi max 20 ml/kg.'},
+ {s:'meta',n:'Plasma fresco congelato',r:'EV',k:[10,15],u:'ml'},
+ {s:'meta',n:'Piastrine',r:'EV',k:[10,15],u:'ml'},
+ {s:'meta',n:'Fibrinogeno',r:'EV',k:[30,50],u:'mg',t:'Se fibrinogeno <1,5 g/l in emorragia.'},
+
+ {s:'la',n:'Lidocaina',r:'max',k:[4.5],u:'mg',c:10,cl:'1% = 10 mg/ml',t:'Con adrenalina: 7 mg/kg.'},
+ {s:'la',n:'Bupivacaina / levobupivacaina',r:'max',k:[2.5],u:'mg',c:2.5,cl:'0,25% = 2,5 mg/ml',t:'Neonati: 2 mg/kg.'},
+ {s:'la',n:'Ropivacaina',r:'max',k:[3],u:'mg',c:2,cl:'0,2% = 2 mg/ml'}
+];
+
+function dose(d,w){
+  let lo=d.k[0]*w,hi=(d.k[1]??d.k[0])*w,cap=false;
+  if(d.max!=null){if(hi>d.max){hi=d.max;cap=true}if(lo>d.max)lo=d.max}
+  const same=Math.abs(hi-lo)<1e-9;
+  const big=d.u==='mcg'&&hi>=1000?' ('+nf(hi/1000)+' mg)':'';
+  const v=same?nf(lo)+' '+d.u+big:nf(lo)+'–'+nf(hi)+' '+d.u;
+  const ml=d.c?(same?nf(lo/d.c)+' ml':nf(lo/d.c)+'–'+nf(hi/d.c)+' ml'):null;
+  return{v,ml,cl:d.cl,cap};
+}
+const unitPk=d=>(d.k.length>1?nf(d.k[0])+'–'+nf(d.k[1]):nf(d.k[0]))+' '+d.u+'/kg'+(d.max!=null?' · max '+nf(d.max)+' '+d.u:'');
+function row(d,w,a){
+  const r=d.f?d.f(w,a):dose(d,w);
+  const rule=d.x?d.x(a,w):unitPk(d);
+  const vials=d.vials?Math.ceil(d.k[0]*w/d.vials)+' flaconi':'';
+  return `<div class="dr" data-n="${esc((d.n+' '+d.r).toLowerCase())}"><div class="dn"><b>${esc(d.n)}</b><span class="rt">${esc(d.r)}</span>${gt(d.g)}<small>${esc(rule)}${d.p?' · '+esc(d.p):''}</small></div><div class="dv"><b>${esc(r.v)}${r.cap?'<i class="mx">MAX</i>':''}</b>${r.ml?`<span>${esc(r.ml)}</span>`:''}${r.cl?`<small>${esc(r.cl)}</small>`:''}${r.sub?`<small>${esc(r.sub)}</small>`:''}${vials?`<small>${vials}</small>`:''}</div>${d.t?`<div class="dx">${esc(d.t)}</div>`:''}</div>`;
+}
+function renderDrugs(w,a,M){
+  const by={};
+  for(const d of D){const key=d.s==='nls'||d.s==='als'?(d.s===M.toLowerCase()?'arr':null):(d.s==='arr'&&M!=='EPALS'?null:d.s);if(!key)continue;(by[key]=by[key]||[]).push(row(d,w,a))}
+  document.querySelectorAll('[id^="d-"]').forEach(el=>{if(el.id!=='d-inf')el.innerHTML=(by[el.id.slice(2)]||[]).join('')});
+}
+
+/* ---------- infusions ---------- */
+const INF=[
+ {n:'Noradrenalina',g:'EPALS',pk:0.3,cap:5,au:'mg',du:'mcg',tu:'min',ds:[0.05,0.1,0.3,0.5,1],st:1,stl:'1 mg/ml (base)',t:'1° vasopressore. Dose come base: 2 mg di noradrenalina tartrato = 1 mg base. Preferire CVC.'},
+ {n:'Adrenalina',g:'EPALS',pk:0.3,cap:5,au:'mg',du:'mcg',tu:'min',ds:[0.05,0.1,0.3,0.5,1],st:1,stl:'1 mg/ml',t:'1° inotropo. Anafilassi refrattaria 0,1–1 mcg/kg/min.'},
+ {n:'Dopamina',pk:15,cap:200,au:'mg',du:'mcg',tu:'min',ds:[5,10,15,20],st:40,stl:'40 mg/ml'},
+ {n:'Dobutamina',pk:15,cap:250,au:'mg',du:'mcg',tu:'min',ds:[5,10,15,20],st:12.5,stl:'12,5 mg/ml'},
+ {n:'Milrinone',g:'EPALS',pk:1.5,cap:10,au:'mg',du:'mcg',tu:'min',ds:[0.25,0.5,0.75],st:1,stl:'1 mg/ml',t:'1° inodilatatore. Bolo opzionale 50 mcg/kg in 30–60 min. Ridurre in insufficienza renale.'},
+ {n:'Midazolam',pk:3,cap:50,au:'mg',du:'mg',tu:'h',ds:[0.05,0.1,0.2],st:5,stl:'5 mg/ml'},
+ {n:'Morfina',pk:1,cap:50,au:'mg',du:'mcg',tu:'h',ds:[10,20,40],st:10,stl:'10 mg/ml'},
+ {n:'Fentanyl',pk:50,cap:1000,au:'mcg',du:'mcg',tu:'h',ds:[1,2,4],st:50,stl:'50 mcg/ml'},
+ {n:'Ketamina',pk:25,cap:500,au:'mg',du:'mg',tu:'h',ds:[0.5,1,2],st:50,stl:'50 mg/ml'},
+ {n:'Dexmedetomidina',pk:25,cap:400,au:'mcg',du:'mcg',tu:'h',ds:[0.2,0.5,1],st:100,stl:'100 mcg/ml'},
+ {n:'Remifentanil',pk:null,cap:1000,au:'mcg',du:'mcg',tu:'min',ds:[0.05,0.1,0.25,0.5],st:null,stl:'flacone 1 mg',t:'Concentrazione fissa 20 mcg/ml.'},
+ {n:'Salbutamolo',pk:3,cap:10,au:'mg',du:'mcg',tu:'min',ds:[1,2,5],st:null,t:'Asma grave dopo il bolo. Monitor K⁺, lattati, FC.'},
+ {n:'Insulina rapida (DKA)',pk:null,cap:50,au:'U',du:'U',tu:'h',ds:[0.05,0.1],st:100,stl:'100 U/ml',t:'Concentrazione fissa 1 U/ml. Iniziare 1–2 h dopo i liquidi.'}
+];
+const conv=(x,from,to)=>from===to?x:(from==='mg'&&to==='mcg')?x*1000:(from==='mcg'&&to==='mg')?x/1000:x;
+function rnd(x){return x<10?Math.round(x*10)/10:x<100?Math.round(x):Math.round(x/10)*10}
+function renderInf(w){
+  $('#d-inf').innerHTML=INF.map(i=>{
+    const A=i.pk?Math.min(rnd(i.pk*w),i.cap):i.cap;
+    const C=A/50,Cd=conv(C,i.au,i.du),tf=i.tu==='min'?60:1,eq=Cd/w/tf;
+    const chips=i.ds.map(d=>`<span>${nf(d)} → <b>${nf(d*w*tf/Cd)} ml/h</b></span>`).join('');
+    const draw=i.st?' · '+nf(A/i.st)+' ml di fiala ('+i.stl+')':'';
+    return `<div class="ic fi" data-n="${esc(i.n.toLowerCase())} infusione"><h3>${esc(i.n)}${gt(i.g)}</h3><p>${nf(A)} ${i.au} in 50 ml (${nf(C)} ${i.au}/ml)${esc(draw)}<br><b>1 ml/h = ${nf(eq)} ${i.du}/kg/${i.tu}</b></p><div class="ch">${chips}</div>${i.t?`<p class="mut" style="margin:8px 0 0;font-size:13px">${esc(i.t)}</p>`:''}</div>`;
+  }).join('');
+}
+function freeCalc(w){
+  const c=parseFloat($('#cc1').value),d=parseFloat($('#cc2').value);
+  const cu=$('#cu1').value,[du,tu]=$('#cu2').value.split('|');
+  const o=$('#cco');
+  if(!w||!(c>0)||!(d>0)){o.textContent='–';return}
+  if((cu==='U')!==(du==='U')){o.textContent='Unità non compatibili';return}
+  o.textContent=nf(d*w*(tu==='min'?60:1)/conv(c,cu,du))+' ml/h';
+}
+const tiles=(el,arr)=>{$(el).innerHTML=arr.map(q=>`<div class="q ${q[0]}"><span>${esc(q[1])}</span><b>${esc(q[2])}</b><span>${esc(q[3])}</span></div>`).join('')};
+const table=(el,arr)=>{$(el).innerHTML=arr.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')};
+
+/* ---------- render ---------- */
+function render(){
+  const ys=ay.value.trim(),ms=am.value.trim(),ws=wk.value.trim(),gs=ga.value.trim(),bs=wn.value.trim();
+  const ageKnown=ys!==''||ms!=='';
+  let y=Math.min(18,Math.max(0,Math.floor(parseFloat(ys)||0))),m=Math.min(11,Math.max(0,Math.floor(parseFloat(ms)||0)));
+  if(y>=18)m=0;
+  const wr=parseFloat(ws.replace(',','.')),realW=wr>0;
+  let a=ageKnown?y+m/12:(realW?ageFromW(wr):null);
+  /* algorithm */
+  let M=MODE;
+  if(M==='auto')M=a!=null&&a>=18?'ALS':'EPALS';
+  try{localStorage.setItem('pediEm1',JSON.stringify({ys,ms,ws,gs,bs,mode:MODE}))}catch(e){}
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));
+  const isN=M==='NLS';
+  $('#rAge').hidden=isN;$('#rGa').hidden=!isN;
+  document.querySelectorAll('[data-x]').forEach(e=>e.hidden=isN);$('#nlsx').hidden=!isN;
+  const bg=$('#bg');bg.textContent=M+(MODE==='auto'?' · auto':'');bg.className='g g-'+M;
+  /* banner */
+  const ban=$('#ban');let bh='';
+  if(!isN&&a!=null&&a<1/12)bh='Alla nascita, in sala parto/nido/TIN o fuori ospedale nelle prime 24 h di vita: algoritmo neonatale. <br><button class="btn" data-go="NLS" type="button">Passa a NLS</button>';
+  else if(M==='EPALS'&&a!=null&&a>=12)bh='ERC 2025: pediatrico = 0–18 anni, ma se consideri il paziente un adulto usa l\'algoritmo adulto. <br><button class="btn" data-go="ALS" type="button">Passa ad ALS</button>';
+  else if(M==='ALS'&&a!=null&&a<18)bh='Algoritmo adulto su paziente <18 anni: dosi di rianimazione fisse adulto; il resto resta per peso. <br><button class="btn" data-go="EPALS" type="button">Torna a EPALS</button>';
+  else if(isN)bh='Rianimazione alla nascita (ERC 2025 NLS). Dopo le prime 24 h fuori dall\'ambito neonatale: EPALS. <br><button class="btn" data-go="EPALS" type="button">Passa a EPALS</button>';
+  ban.innerHTML=bh;ban.hidden=!bh;
+  document.querySelectorAll('#pre button').forEach(b=>{const pa=b.dataset.a||'auto';b.classList.toggle('on',isN?pa==='NLS':(!realW&&ageKnown&&pa===MODE&&+b.dataset.y===y&&+b.dataset.m===m))});
+
+  if(isN){renderNLS(parseFloat(gs)||40,parseFloat(bs.replace(',','.')));return}
+
+  let w=realW?wr:ageKnown?estW(y,m):null;
+  if(w==null){
+    $('#bw').textContent='– kg';$('#bi').textContent='Inserisci età o peso';$('#rw').textContent='–';$('#rt').textContent='–';
+    ['#qg','#eq','#df','#d-inf','#fl','#vt'].forEach(s=>$(s).innerHTML='');document.querySelectorAll('[id^="d-"]').forEach(e=>e.innerHTML='');
+    $('#zb').style.background=$('#rz').style.background='transparent';$('#rtube').textContent='–';$('#rtube2').textContent='';$('#rzone').textContent='';return;
+  }
+  w=Math.round(w*10)/10;
+  const isA=M==='ALS';
+  const z=isA?null:ZONES.find(r=>w>=r[0]&&w<r[1]);
+  const zc=z?z[3]:'transparent';
+  $('#zb').style.background=zc;$('#rz').style.background=zc;
+  $('#bw').innerHTML=nf(w)+' <small>kg'+(realW?'':' stimati')+'</small>';
+  $('#bi').textContent=(ageKnown?ageTxt(a):'età stimata ≈ '+ageTxt(a))+(z?' · zona '+z[2]:'');
+  $('#rw').innerHTML=nf(w)+'<small> kg</small>';
+  const t=$('#rt');t.textContent=realW?'Peso reale':'Stimato dall\'età';t.className='tag'+(realW?'':' est');
+  $('#rzone').textContent=isA?'Algoritmo adulto: presidi da adulto, rianimazione a dosi fisse':(z?'Zona colore '+z[2]+' ('+z[0]+'–'+Math.floor(z[1]-0.5)+' kg)':w<3?'Sotto 3 kg: fuori dalle zone colore':'Oltre 36 kg: presidi da adolescente/adulto, verificare i massimi')+(ageKnown?'':' · età stimata dal peso: '+ageTxt(a));
+  const e=ett(a,w);
+  $('#rtk').textContent='Tubo cuffiato (ID mm)';
+  if(isA){$('#rtube').textContent='7,0–8,0';$('#rtube2').textContent='F 7,0–7,5 · M 7,5–8,0 · profondità F 21 / M 23 cm'}
+  else{$('#rtube').textContent=e.c?tf1(e.c):'—';$('#rtube2').textContent=(e.c?'range '+tf1(Math.max(2.5,e.c-0.5))+'–'+tf1(e.c+0.5)+' · ':'')+'non cuffiato '+e.u+' · profondità '+nf(Math.round(e.dep*2)/2)+' cm'}
+
+  const v=isA?{rr:'12–20',hr:'60–100',sbp:'100–140',min:90,cpr:10,dep:'5–6 cm',tech:'2 mani'}:vit(a);
+  const bolus=Math.min(10*w,500),adr=Math.min(10*w,1000),J=Math.round(4*w);
+  tiles('#qg',isA?[
+    ['r','Tubo cuffiato','7,0–8,0','F 7,0–7,5 · M 7,5–8,0'],
+    ['','Profondità (labbra)','21–23 cm','F 21 · M 23'],
+    ['','Lama','Mac 3–4','i-gel '+igel(w)+' · LMA '+lma(w)],
+    ['r','Adrenalina arresto','1 mg','ogni 3–5 min'],
+    ['r','Defibrillazione','≥150 J','bifasico, secondo dispositivo'],
+    ['','Bolo liquidi','500 ml','cristalloidi'],
+    ['','Glucosio 10%','150–200 ml','ipoglicemia'],
+    ['','RCP','30:2','100–120/min · 5–6 cm']
+  ]:[
+    ['r','Tubo cuffiato',e.cTxt,'non cuffiato '+e.u],
+    ['','Profondità (labbra)',nf(Math.round(e.dep*2)/2)+' cm',e.nas?'nasale '+nf(e.nas)+' cm':(e.note||'≈ 3 × ID')],
+    ['','Lama',blade(a),'i-gel '+igel(w)+' · LMA '+lma(w)],
+    ['r','Adrenalina arresto',nf(adr)+' mcg',nf(adr/100)+' ml di 100 mcg/ml'],
+    ['r','Defibrillazione',(J>200?'200':J)+' J','4 J/kg'+(J>200?' (non oltre dose adulto)':'')],
+    ['','Bolo liquidi',nf(bolus)+' ml','10 ml/kg cristalloidi'],
+    ['','Glucosio 10%',nf(Math.min(2*w,250))+' ml','2 ml/kg'],
+    ['','PAS minima',v.min+' mmHg','FC '+v.hr+' · FR '+v.rr]
+  ]);
+
+  $('#s-vie').innerHTML=isA?gt('ALS')+' presidi da adulto':gt('EPALS')+' tubi cuffiati raccomandati (eccetto neonati)';
+  const io=w<3?'Manuale 18 G o EZ-IO 15 mm (con cautela)':w<40?'EZ-IO 15 mm (rosa) · manuale 16–18 G':'EZ-IO 25 mm (blu); 45 mm (giallo) se tessuti abbondanti o omero';
+  table('#eq',isA?[
+    ['Tubo cuffiato (ID)','<b>F 7,0–7,5 · M 7,5–8,0</b> mm'],
+    ['Profondità orale','<b>F 21 · M 23</b> cm alle labbra'],
+    ['Laringoscopio','<b>Mac 3–4</b> · videolaringoscopio se disponibile'],
+    ['i-gel / LMA',`<b>i-gel ${igel(w)}</b> · LMA ${lma(w)}`],
+    ['Pallone autoespansibile','<b>1500 ml</b> adulto'],
+    ['Intraossea',`<b>${io}</b>`],
+    ['Piastre','<b>adulto</b> · antero-laterale (piastra apicale sotto l\'ascella, linea ascellare media) o AP'],
+    ['Volume corrente',`<b>${nf(Math.round(6*w))}–${nf(Math.round(8*w))}</b> ml (6–8 ml/kg peso ideale)`]
+  ]:[
+    ['Tubo cuffiato (ID)',e.c?`<b>${tf1(e.c)}</b> mm · pronti anche ${tf1(Math.max(2.5,e.c-0.5))} e ${tf1(e.c+0.5)}`:'<b>non cuffiato</b> (neonato <3 kg)'],
+    ['Tubo non cuffiato (ID)',`<b>${e.u}</b> mm`],
+    ['Profondità orale',`<b>${nf(Math.round(e.dep*2)/2)}</b> cm alle labbra`+(e.nas?` · nasale ${nf(e.nas)} cm`:'')],
+    ['Laringoscopio',`<b>${blade(a)}</b>`],
+    ['i-gel / LMA',`<b>i-gel ${igel(w)}</b> · LMA ${lma(w)}`],
+    ['Cannula orofaringea',`<b>${guedel(a)}</b> (incisivi → angolo mandibola)`],
+    ['Maschera facciale',`misura <b>${mask(a)}</b>`],
+    ['Pallone autoespansibile',w<30?'<b>450–500 ml</b> pediatrico':'<b>1500 ml</b> adulto'],
+    ['Sondino aspirazione / SNG',`<b>${even(2*(e.c||3))} Fr</b>`],
+    ['Catetere vescicale',`<b>${uc(w)}</b>`],
+    ['Intraossea',`<b>${io}</b>`],
+    ['Piastre defibrillatore',w<25?'<b>pediatriche</b> · antero-posteriori se <25 kg '+gt('EPALS'):'<b>adulto</b> · antero-laterali o AP'],
+    ['Volume corrente',`<b>${nf(Math.round(6*w))}–${nf(Math.round(8*w))}</b> ml (6–8 ml/kg)`]
+  ]);
+
+  $('#h-arr').textContent=isA?'Arresto e aritmie · adulto':'Arresto e aritmie';
+  $('#s-arr').innerHTML=isA?gt('ALS')+' ERC 2025 Adult ALS: dosi fisse indipendenti dal peso':gt('EPALS')+' ERC 2025 Paediatric Life Support';
+  const r8=Math.min(Math.round(8*w),360);
+  tiles('#df',isA?[
+    ['r','Defibrillazione','≥150 J','bifasico; poi uguale o a salire secondo dispositivo'],
+    ['','FV/TV refrattaria','a salire','fino al massimo del dispositivo; considera cambio vettore (AP)'],
+    ['','Cardioversione','FA: max','TV con polso 120–150 J a salire · flutter/TSV 70–120 J'],
+    ['','RCP','30:2','100–120/min · 10 ventilazioni/min con via aerea avanzata']
+  ]:[
+    ['r','Defibrillazione',(J>200?'200':J)+' J','4 J/kg, non oltre la dose adulto (120–200 J)'],
+    ['','FV/TV refrattaria',r8+' J','a salire fino a 8 J/kg (max 360 J) dopo >5 shock'],
+    ['','Cardioversione sincronizzata',Math.max(1,Math.round(w))+' J','1 J/kg, poi '+Math.round(2*w)+' J (2 J/kg); fino a 4 J/kg con esperto'],
+    ['','RCP','15:2',v.cpr+' ventilazioni/min con via aerea avanzata · 100–120 compressioni/min']
+  ]);
+
+  renderDrugs(w,a,M);renderInf(w);freeCalc(w);
+
+  let mnt;if(w<=10)mnt=4*w;else if(w<=20)mnt=40+2*(w-10);else mnt=60+(w-20);
+  table('#fl',[
+    ['Bolo cristalloidi',isA?'<b>500 ml</b> '+gt('ALS'):`<b>${nf(bolus)}</b> ml (10 ml/kg; max 500 ml dai 14 anni) `+gt('EPALS')+'<br><small>Rivalutare dopo ogni bolo; fino a 40–60 ml/kg nella 1ª ora nello shock settico con terapia intensiva disponibile</small>'],
+    ['Emorragia: cristalloidi',`max <b>${nf(Math.min(20*w,1000))}</b> ml (20 ml/kg), poi emoderivati `+gt('EPALS')],
+    ['Emazie concentrate',`<b>${nf(Math.round(10*w))}–${nf(Math.round(15*w))}</b> ml`],
+    ['Mantenimento (4-2-1)',`<b>${nf(Math.round(mnt))}</b> ml/h · ${nf(Math.round(mnt*24))} ml/die <small>(isotonici)</small>`],
+    ['Volemia stimata',`<b>${nf(Math.round((a<1/12?85:isA?70:80)*w))}</b> ml`],
+    ['Diuresi obiettivo',`≥ <b>${nf((a<1?2:isA?0.5:1)*w)}</b> ml/h (${a<1?2:isA?0.5:1} ml/kg/h)`]
+  ]);
+
+  $('#s-par').innerHTML=isA?gt('ALS')+' valori adulto':'Range APLS per età · RCP '+gt('EPALS');
+  table('#vt',[
+    ['Frequenza cardiaca',`<b>${v.hr}</b> bpm`],
+    ['Frequenza respiratoria',`<b>${v.rr}</b> atti/min`],
+    ['PA sistolica',`<b>${v.sbp}</b> mmHg · minima <b>${v.min}</b>`+(isA?' · PAM ≥65':'')],
+    ['Compressioni',`${v.tech} · profondità ${v.dep} · ${isA?'30:2':'15:2'} senza via aerea avanzata`],
+    ['Ventilazione in RCP',`<b>${v.cpr}</b>/min con via aerea avanzata`],
+    ['Volume corrente',`<b>${nf(Math.round(6*w))}–${nf(Math.round(8*w))}</b> ml`]
+  ]);
+  filter();
+}
+
+function renderNLS(g,bwr){
+  g=Math.max(22,Math.min(43,Math.round(g)));
+  const real=bwr>0,w=Math.round((real?bwr:estBW(g))*100)/100;
+  const z=ZONES.find(r=>w>=r[0]&&w<r[1]),zc=z?z[3]:'transparent';
+  $('#zb').style.background=zc;$('#rz').style.background=zc;
+  $('#bw').innerHTML=nf(w)+' <small>kg'+(real?'':' stimati')+'</small>';
+  $('#bi').textContent='Alla nascita · '+g+' settimane';
+  $('#rw').innerHTML=nf(w)+'<small> kg</small>';
+  const t=$('#rt');t.textContent=real?'Peso reale':'Stimato da età gestazionale';t.className='tag'+(real?'':' est');
+  const tt=w<1?'2,5':w<2?'3,0':'3,5',dep=nlsDepth(g);
+  $('#rtk').textContent='Tubo non cuffiato (ID mm)';
+  $('#rtube').textContent=tt;
+  $('#rtube2').textContent='profondità '+nf(dep)+' cm (età gest.) · peso + 6 = '+nf(Math.round((w+6)*2)/2)+' cm';
+  $('#rzone').textContent=(g<32?'Pretermine <32 sett.: pressione 25 cmH₂O, FiO₂ iniziale ≥30%':'≥32 sett.: pressione 30 cmH₂O, FiO₂ iniziale 21%')+' · ritardato clampaggio ≥60 s se non serve rianimare';
+  const p=g<32?25:30;
+  tiles('#qg',[
+    ['r','5 insufflazioni',p+' cmH₂O','2–3 s ciascuna; +2–5 cmH₂O se il torace non si espande'],
+    ['','Ventilazione','30/min','PEEP 6 cmH₂O · Vt 4–8 ml/kg = '+nf(Math.round(4*w*10)/10)+'–'+nf(Math.round(8*w*10)/10)+' ml'],
+    ['','FiO₂ iniziale',g<32?'≥30%':'21%','100% quando si iniziano le compressioni'],
+    ['r','Compressioni','3:1','se FC <60 dopo 30 s di ventilazione efficace · 120 eventi/min'],
+    ['r','Adrenalina EV/CVO',nf(20*w)+' mcg',nf(0.2*w)+' ml di 100 mcg/ml · ogni 4 min'],
+    ['','Adrenalina ET',nf(100*w)+' mcg',nf(w)+' ml di 100 mcg/ml'],
+    ['','Volume',nf(10*w)+' ml','10 ml/kg'],
+    ['','Glucosio 10%',nf(2*w)+' ml','2 ml/kg se glicemia bassa']
+  ]);
+  $('#s-vie').innerHTML=gt('NLS')+' videolaringoscopio se disponibile';
+  table('#eq',[
+    ['Tubo endotracheale',`<b>${tt}</b> mm non cuffiato`+(w>=3?' · cuffiato 3,0 possibile':'')+'<br><small>&lt;1 kg 2,5 · 1–2 kg 3,0 · &gt;2 kg 3,5</small>'],
+    ['Profondità orale',`<b>${nf(dep)}</b> cm alle labbra (per età gestazionale) · peso + 6 = ${nf(Math.round((w+6)*2)/2)} cm`],
+    ['Laringoscopio',`<b>${g<28?'Miller 00–0':g<37?'Miller 0':'Miller 1'}</b> · videolaringoscopio raccomandato se disponibile `+gt('NLS')],
+    ['Sopraglottico',w>=2&&g>=34?'<b>i-gel / LMA 1</b> (≥34 sett. e >2 kg)':'<b>i-gel 1</b> solo se nient\'altro funziona (usato fino a 1,5 kg)'],
+    ['Maschera facciale',`misura <b>${g<34?'00–0':'0–1'}</b>, deve coprire bocca e naso senza gli occhi`],
+    ['Sondino aspirazione',`<b>${tt==='2,5'?'6':'8'} Fr</b>`],
+    ['Accesso d\'emergenza','<b>CVO 5 Fr</b> (3,5–4 Fr se &lt;1,5 kg), 2–4 cm fino al reflusso · IO 15 mm se CVO impossibile'],
+    ['SpO₂ preduttale obiettivo',`3 min <b>70–75%</b> · 5 min <b>80–85%</b> · 10 min <b>85–95%</b> `+gt('NLS')]
+  ]);
+  $('#h-arr').textContent='Rianimazione alla nascita';
+  $('#s-arr').innerHTML=gt('NLS')+' ERC 2025 Newborn resuscitation and support of transition';
+  tiles('#df',[
+    ['','Supporto respiratorio','FC <100','o respiro assente/irregolare'],
+    ['r','Compressioni','FC <60','dopo ≥30 s di ventilazione efficace'],
+    ['','Stop compressioni','FC >60','rivalutare FC ogni 30 s'],
+    ['','Clampaggio','≥60 s','se serve rianimare: clampare entro 30 s']
+  ]);
+  renderDrugs(w,0,'NLS');
+  table('#fl',[
+    ['Volume',`<b>${nf(10*w)}</b> ml (10 ml/kg) emazie 0 Rh– o cristalloide `+gt('NLS')],
+    ['Glucosio 10%',`<b>${nf(2*w)}</b> ml (2 ml/kg = 200 mg/kg) `+gt('NLS')],
+    ['Volemia stimata',`<b>${nf(Math.round((g<37?95:85)*w))}</b> ml (${g<37?'90–100':'80–90'} ml/kg)`]
+  ]);
+  $('#s-par').innerHTML=gt('NLS');
+  table('#vt',[
+    ['FC',`obiettivo <b>&gt;100</b>/min · supporto se &lt;100 · compressioni se &lt;60`],
+    ['Ventilazione',`<b>30</b>/min, ~1 s ciascuna · PEEP <b>6</b> cmH₂O`],
+    ['Insufflazioni iniziali',`<b>5 × ${p}</b> cmH₂O per 2–3 s · raramente servono &gt;40 cmH₂O`],
+    ['Compressioni',`<b>3:1</b>, 90 compressioni + 30 ventilazioni/min · 1/3 del torace · O₂ 100%`],
+    ['SpO₂ preduttale',`3 min 70–75% · 5 min 80–85% · 10 min 85–95% · ridurre O₂ se &gt;95%`],
+    ['Sospensione','considerare se FC assente dopo 20 min dalla nascita']
+  ]);
+  filter();
+}
+function filter(){
+  const q=$('#q').value.trim().toLowerCase();
+  document.querySelectorAll('.dr,.fi').forEach(r=>{r.hidden=q&&!r.dataset.n.includes(q)});
+}
+
+const PRE=[['Nascita',0,0,'NLS'],['1 m',0,1],['3 m',0,3],['6 m',0,6],['1 a',1,0],['2 a',2,0],['4 a',4,0],['6 a',6,0],['8 a',8,0],['10 a',10,0],['12 a',12,0],['14 a',14,0],['16 a',16,0],['Adulto',18,0,'ALS']];
+$('#pre').innerHTML=PRE.map(p=>`<button type="button" data-y="${p[1]}" data-m="${p[2]}"${p[3]?` data-a="${p[3]}"`:''}>${p[0]}</button>`).join('');
+$('#pre').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.a==='NLS'){MODE='NLS';wn.value='';render();return}
+  MODE=b.dataset.a||'auto';ay.value=b.dataset.y;am.value=b.dataset.m==0?'':b.dataset.m;wk.value='';render()});
+$('#seg').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;MODE=b.dataset.m;render()});
+$('#ban').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(!b)return;MODE=b.dataset.go;render()});
+$('#clr').addEventListener('click',()=>{ay.value='';am.value='';wk.value='';wn.value='';ga.value='40';MODE='auto';render();ay.focus()});
+[ay,am,wk,ga,wn].forEach(i=>i.addEventListener('input',render));
+$('#q').addEventListener('input',filter);
+['#cc1','#cc2','#cu1','#cu2'].forEach(s=>$(s).addEventListener('input',render));
+try{const s=JSON.parse(localStorage.getItem('pediEm1')||'null');if(s){ay.value=s.ys??'';am.value=s.ms??'';wk.value=s.ws??'';if(s.gs)ga.value=s.gs;wn.value=s.bs??'';if(s.mode)MODE=s.mode}}catch(e){}
+render();
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
