@@ -47,7 +47,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top"><div class="wrap">
   <div class="bar"><span class="zone" id="zb"></span><div><div class="bw" id="bw">– kg</div><div class="bi" id="bi">Inserisci età o peso</div></div><span class="g" id="bg"></span></div>
   <nav class="nav" aria-label="Sezioni">
-    <a href="#rapida">Rapida</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#par">Parametri</a><a href="#novita">Novità</a>
+    <a href="#rapida">Rapida</a><a href="#par">Parametri</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#novita">Novità</a>
   </nav>
 </div></header>
 
@@ -135,6 +135,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .note{background:var(--pan);border-radius:12px;padding:12px 14px;font-size:15px}
 </style>
 <section class="sec" id="rapida"><h2>Scheda rapida</h2><div class="qg" id="qg"></div></section>
+<section class="sec" id="par"><h2>Parametri vitali e ventilazione</h2><p class="src" id="s-par"></p><table class="tb" id="vt"></table></section>
 <section class="sec" id="vie"><h2>Vie aeree e presidi</h2><p class="src" id="s-vie"></p><table class="tb" id="eq"></table></section>
 
 <div class="srch" data-x><label for="q">Cerca farmaco</label><input id="q" type="search" placeholder="es. ketamina, adenosina…" autocomplete="off"></div>
@@ -170,7 +171,6 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 </section>
 
 <section class="sec" id="liq"><h2>Liquidi ed emoderivati</h2><table class="tb" id="fl"></table></section>
-<section class="sec" id="par"><h2>Parametri vitali e ventilazione</h2><p class="src" id="s-par"></p><table class="tb" id="vt"></table></section>
 
 <style>
 .foot{padding:24px 0 calc(40px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line);margin-top:20px}
@@ -180,13 +180,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .warn{border:2px solid var(--red);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
 </style>
 <section class="sec" id="novita"><h2>Novità e versioni</h2><ul class="cl">
+<li><b>v1.3 · 11/12/2026</b>Tolte dopamina e milrinone dalle infusioni; parametri vitali spostati subito dopo la scheda rapida.</li>
 <li><b>v1.2 · 11/12/2026</b>Nome PediatricLS; installabile su iPhone e utilizzabile offline; esclusa dai motori di ricerca; autore, versione e avvisi più evidenti.</li>
 <li><b>v1.1 · 11/12/2026</b>Scelta dell'algoritmo NLS / EPALS / ALS con etichette sui valori. NLS (ERC 2025): età gestazionale, peso alla nascita, pressioni, FiO₂, SpO₂ obiettivo, adrenalina 20 mcg/kg. ALS: dosi fisse adulto. EPALS: magnesio 30–50 mg/kg, acido tranexamico 15–20 mg/kg.</li>
 <li><b>v1.0 · 11/12/2026</b>Prima versione: stima del peso (APLS), presidi, farmaci di rianimazione, RSI, sedazione, convulsioni, anafilassi, antidoti, infusioni, liquidi, parametri.</li>
 </ul></section>
 <footer class="foot">
 <div class="warn"><b>Strumento di supporto alla decisione, non è un dispositivo medico certificato.</b> Non sostituisce il giudizio clinico, i protocolli locali né il controllo della prescrizione. Chi somministra resta responsabile di verificare dose, concentrazione e controindicazioni.</div>
-<p><b>PediatricLS v1.2</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
+<p><b>PediatricLS v1.3</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
 <p><b>Dettagli</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
 <p>Etichette: <span class="g g-NLS">NLS</span> ERC 2025 Newborn resuscitation (Resuscitation 2025;215:110766) · <span class="g g-EPALS">EPALS</span> ERC 2025 Paediatric Life Support (110767) · <span class="g g-ALS">ALS</span> ERC 2025 Adult ALS (110769). Valori senza etichetta: APLS, BNF for Children, schede tecniche. Concentrazioni = formulazioni comuni in Italia.</p>
 </footer>
@@ -376,9 +377,7 @@ function renderDrugs(w,a,M){
 const INF=[
  {n:'Noradrenalina',g:'EPALS',pk:0.3,cap:5,au:'mg',du:'mcg',tu:'min',ds:[0.05,0.1,0.3,0.5,1],st:1,stl:'1 mg/ml (base)',t:'1° vasopressore. Dose come base: 2 mg di noradrenalina tartrato = 1 mg base. Preferire CVC.'},
  {n:'Adrenalina',g:'EPALS',pk:0.3,cap:5,au:'mg',du:'mcg',tu:'min',ds:[0.05,0.1,0.3,0.5,1],st:1,stl:'1 mg/ml',t:'1° inotropo. Anafilassi refrattaria 0,1–1 mcg/kg/min.'},
- {n:'Dopamina',pk:15,cap:200,au:'mg',du:'mcg',tu:'min',ds:[5,10,15,20],st:40,stl:'40 mg/ml'},
  {n:'Dobutamina',pk:15,cap:250,au:'mg',du:'mcg',tu:'min',ds:[5,10,15,20],st:12.5,stl:'12,5 mg/ml'},
- {n:'Milrinone',g:'EPALS',pk:1.5,cap:10,au:'mg',du:'mcg',tu:'min',ds:[0.25,0.5,0.75],st:1,stl:'1 mg/ml',t:'1° inodilatatore. Bolo opzionale 50 mcg/kg in 30–60 min. Ridurre in insufficienza renale.'},
  {n:'Midazolam',pk:3,cap:50,au:'mg',du:'mg',tu:'h',ds:[0.05,0.1,0.2],st:5,stl:'5 mg/ml'},
  {n:'Morfina',pk:1,cap:50,au:'mg',du:'mcg',tu:'h',ds:[10,20,40],st:10,stl:'10 mg/ml'},
  {n:'Fentanyl',pk:50,cap:1000,au:'mcg',du:'mcg',tu:'h',ds:[1,2,4],st:50,stl:'50 mcg/ml'},
