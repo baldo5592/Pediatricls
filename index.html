@@ -48,7 +48,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top"><div class="wrap">
   <div class="bar"><span class="zone" id="zb"></span><div><div class="bw" id="bw">– kg</div><div class="bi" id="bi">Inserisci età o peso</div></div><span class="g" id="bg"></span></div>
   <nav class="nav" aria-label="Sezioni">
-    <a href="#rapida">Rapida</a><a href="#par">Parametri</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#novita">Novità</a>
+    <a href="#rapida">Rapida</a><a href="#par">Parametri</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#algoritmi">Algoritmi</a><a href="#novita">Novità</a>
   </nav>
 </div></header>
 
@@ -179,19 +179,80 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 <style>
 .cl{margin:0;padding:0;list-style:none}.cl li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.cl b{display:block}
 .warn{border:2px solid var(--red);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+.alg{border:1px solid var(--line);border-left:6px solid var(--k);border-radius:12px;margin-bottom:10px;background:var(--bg)}
+.alg>summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:52px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px}
+.alg>summary::-webkit-details-marker{display:none}
+.alg>summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400;color:var(--mut)}
+.alg[open]>summary::after{content:"–"}
+.alg>summary small{font-weight:500;font-size:13px}
+.fl{list-style:none;margin:0;padding:0 14px 14px}
+.fl>li{position:relative;background:var(--pan);border-radius:10px;padding:10px 12px;margin-bottom:22px;font-size:15px}
+.fl>li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-21px;transform:translateX(-50%);color:var(--mut);font-size:16px}
+.fl>li b.h{display:block;color:var(--k);font-size:15px;margin-bottom:2px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+@media(max-width:420px){.br{grid-template-columns:minmax(0,1fr)}}
+.br>div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:14px}
+.fl ul{margin:4px 0 0;padding-left:18px}
+.hl{color:var(--red);font-weight:650}
+.nv>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600;font-size:15px}
+.by{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--ink);text-align:center}
+.by b{font-size:17px}
 </style>
-<section class="sec" id="novita"><h2>Novità e versioni</h2><ul class="cl">
-<li><b>v1.4 · 11/12/2026</b>Nuova palette "Sabbia", più chiara e tenue; tema scuro più morbido.</li>
-<li><b>v1.3 · 11/12/2026</b>Tolte dopamina e milrinone dalle infusioni; parametri vitali spostati subito dopo la scheda rapida.</li>
-<li><b>v1.2 · 11/12/2026</b>Nome PediatricLS; installabile su iPhone e utilizzabile offline; esclusa dai motori di ricerca; autore, versione e avvisi più evidenti.</li>
-<li><b>v1.1 · 11/12/2026</b>Scelta dell'algoritmo NLS / EPALS / ALS con etichette sui valori. NLS (ERC 2025): età gestazionale, peso alla nascita, pressioni, FiO₂, SpO₂ obiettivo, adrenalina 20 mcg/kg. ALS: dosi fisse adulto. EPALS: magnesio 30–50 mg/kg, acido tranexamico 15–20 mg/kg.</li>
-<li><b>v1.0 · 11/12/2026</b>Prima versione: stima del peso (APLS), presidi, farmaci di rianimazione, RSI, sedazione, convulsioni, anafilassi, antidoti, infusioni, liquidi, parametri.</li>
-</ul></section>
+<section class="sec" id="algoritmi"><h2>Algoritmi</h2>
+<p class="src">Sintesi in schema degli algoritmi ERC 2025. Tocca per aprire. Non sostituiscono i flow-chart ufficiali ERC/IRC.</p>
+
+<details class="alg" style="--k:var(--nls)"><summary><span class="g g-NLS" style="margin:0">NLS</span>Rianimazione alla nascita</summary>
+<ol class="fl">
+<li><b class="h">Prima della nascita</b>Briefing del team, controllo attrezzatura, ambiente caldo.</li>
+<li><b class="h">Nascita</b>Se non serve rianimare: clampaggio ritardato ≥60 s. Asciugare, stimolare, mantenere caldo. Valutare tono, respiro e FC.</li>
+<li><b class="h">Apnea, gasping o FC &lt;100/min</b>Aprire le vie aeree. <span class="hl">5 insufflazioni</span> da 2–3 s: 30 cmH₂O se ≥32 sett., 25 se &lt;32 sett. FiO₂ 21% se ≥32 sett., ≥30% se &lt;32. SpO₂ preduttale ± ECG.</li>
+<li><b class="h">Rivalutare FC e torace</b>Se il torace non si espande: riposizionare la testa, maschera a 2 operatori, aspirare, aumentare la pressione, considerare sovraglottico o intubazione. Ripetere le insufflazioni.</li>
+<li><b class="h">Torace che si espande</b>Ventilare a <span class="hl">30/min</span>, PEEP 6 cmH₂O. Rivalutare la FC ogni 30 s.</li>
+<li><b class="h">FC &lt;60/min dopo 30 s di ventilazione efficace</b><span class="hl">Compressioni 3:1</span> (90 + 30 al minuto), O₂ 100%, considerare via aerea avanzata.</li>
+<li><b class="h">FC ancora &lt;60/min</b>Accesso CVO o IO. <span class="hl">Adrenalina 20 mcg/kg</span> ogni 4 min (ET 100 mcg/kg se non c'è accesso). Considerare volume 10 ml/kg e glucosio 2 ml/kg G10%. Cercare pneumotorace, ipovolemia, anomalie congenite.</li>
+<li><b class="h">Obiettivi e fine</b>SpO₂: 3 min 70–75% · 5 min 80–85% · 10 min 85–95%. Considerare la sospensione se FC assente dopo 20 min dalla nascita. Comunicare con i genitori, debriefing.</li>
+</ol></details>
+
+<details class="alg" style="--k:var(--ep)"><summary><span class="g g-EPALS" style="margin:0">EPALS</span>Arresto cardiaco pediatrico</summary>
+<ol class="fl">
+<li><b class="h">Non risponde, non respira normalmente</b>Chiamare aiuto e il team. <span class="hl">5 ventilazioni iniziali</span> con O₂.</li>
+<li><b class="h">RCP 15:2</b>100–120 compressioni/min, 1/3 del torace. Collegare defibrillatore e monitor, ridurre al minimo le interruzioni.</li>
+<li><b class="h">Valutare il ritmo</b>
+<div class="br">
+<div><b>Defibrillabile</b> (FV/TV senza polso)<ul><li>Shock <span class="hl">4 J/kg</span>, RCP 2 min, rivalutare</li><li>Dopo il 3° shock: <span class="hl">adrenalina 10 mcg/kg</span> + <span class="hl">amiodarone 5 mg/kg</span></li><li>Adrenalina ogni 3–5 min, amiodarone dopo il 5° shock</li><li>Refrattaria (&gt;5 shock): aumentare fino a 8 J/kg (max 360 J)</li><li>Arresto monitorato: fino a 3 shock in sequenza</li></ul></div>
+<div><b>Non defibrillabile</b> (PEA/asistolia)<ul><li><span class="hl">Adrenalina 10 mcg/kg</span> EV/IO appena possibile</li><li>RCP 2 min, rivalutare il ritmo</li><li>Adrenalina ogni 3–5 min</li></ul></div>
+</div></li>
+<li><b class="h">Durante la RCP</b><ul><li>Accesso EV/IO, O₂, capnografia</li><li>Con via aerea avanzata: compressioni continue e ventilazioni per età (25/min lattante, 20 da 1 a 8 anni, 15 da 8 a 12, 10 sopra i 12)</li><li>Cause reversibili <b>4 I</b>: ipossia, ipovolemia, iper/ipokaliemia e cause metaboliche, ipo/ipertermia. <b>4 T</b>: trombosi, pneumotorace iperteso, tamponamento, tossici</li><li>Considerare ECPR</li></ul></li>
+<li><b class="h">ROSC</b>Approccio ABCDE. SpO₂ 94–98%, normocapnia, evitare l'ipotensione, controllare la glicemia, evitare la febbre, ECG ed ecografia, trasferire in terapia intensiva pediatrica.</li>
+</ol></details>
+
+<details class="alg" style="--k:var(--als)"><summary><span class="g g-ALS" style="margin:0">ALS</span>Arresto cardiaco adulto</summary>
+<ol class="fl">
+<li><b class="h">Non risponde, non respira normalmente</b>Chiamare il team. <span class="hl">RCP 30:2</span>, 100–120/min, 5–6 cm. Collegare defibrillatore e monitor.</li>
+<li><b class="h">Valutare il ritmo</b>
+<div class="br">
+<div><b>Defibrillabile</b> (FV/TV senza polso)<ul><li>1 shock <span class="hl">≥150 J</span> bifasico, RCP 2 min</li><li>Dopo il 3° shock: <span class="hl">adrenalina 1 mg</span> + <span class="hl">amiodarone 300 mg</span></li><li>Adrenalina ogni 3–5 min, amiodarone 150 mg dopo il 5° shock</li><li>Arresto monitorato: fino a 3 shock in sequenza</li></ul></div>
+<div><b>Non defibrillabile</b> (PEA/asistolia)<ul><li><span class="hl">Adrenalina 1 mg</span> appena possibile</li><li>RCP 2 min, rivalutare il ritmo</li><li>Adrenalina ogni 3–5 min</li></ul></div>
+</div></li>
+<li><b class="h">Durante la RCP</b><ul><li>Compressioni di qualità, O₂, capnografia</li><li>Via aerea avanzata: compressioni continue, 10 ventilazioni/min</li><li>Accesso EV/IO</li><li>Cause reversibili 4 I e 4 T; ecografia se non interrompe la RCP</li><li>Considerare compressioni meccaniche (trasporto, coronarografia) ed ECPR</li></ul></li>
+<li><b class="h">ROSC</b>Approccio ABCDE. SpO₂ 94–98%, normocapnia, ECG a 12 derivazioni, PAM &gt;65 mmHg, prevenire la febbre (&gt;37,7 °C) per 72 h, coronarografia se indicata.</li>
+</ol></details>
+</section>
+
 <footer class="foot">
 <div class="warn"><b>Strumento di supporto alla decisione, non è un dispositivo medico certificato.</b> Non sostituisce il giudizio clinico, i protocolli locali né il controllo della prescrizione. Chi somministra resta responsabile di verificare dose, concentrazione e controindicazioni.</div>
-<p><b>PediatricLS v1.4</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
-<p><b>Dettagli</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
+<p id="novita" style="scroll-margin-top:120px"><b>Novità v1.5 · 11/12/2026</b> · Algoritmi NLS, EPALS e ALS consultabili in fondo alla pagina; novità raccolte in un elenco a comparsa; firma in fondo.</p>
+<details class="nv"><summary>Tutte le versioni</summary><ul class="cl">
+<li><b>v1.5 · 11/12/2026</b>Algoritmi NLS, EPALS e ALS consultabili; novità raccolte in un elenco a comparsa; firma in fondo.</li>
+<li><b>v1.4 · 11/12/2026</b>Nuova palette "Sabbia", più chiara e tenue; tema scuro più morbido.</li>
+<li><b>v1.3 · 11/12/2026</b>Tolte dopamina e milrinone dalle infusioni; parametri vitali spostati subito dopo la scheda rapida.</li>
+<li><b>v1.2 · 11/12/2026</b>Nome PediatricLS; installabile su iPhone e utilizzabile offline; esclusa dai motori di ricerca; versione e avvisi più evidenti.</li>
+<li><b>v1.1 · 11/12/2026</b>Scelta dell'algoritmo NLS / EPALS / ALS con etichette sui valori.</li>
+<li><b>v1.0 · 11/12/2026</b>Prima versione: stima del peso, presidi, farmaci, infusioni, liquidi, parametri.</li>
+</ul></details>
+<p>Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
 <p>Etichette: <span class="g g-NLS">NLS</span> ERC 2025 Newborn resuscitation (Resuscitation 2025;215:110766) · <span class="g g-EPALS">EPALS</span> ERC 2025 Paediatric Life Support (110767) · <span class="g g-ALS">ALS</span> ERC 2025 Adult ALS (110769). Valori senza etichetta: APLS, BNF for Children, schede tecniche. Concentrazioni = formulazioni comuni in Italia.</p>
+<p class="by"><b>PediatricLS v1.5</b><br>a cura del Dr. Ubaldo La Brocca</p>
 </footer>
 </main>
 
