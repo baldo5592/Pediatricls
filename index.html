@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PediatricLS</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="claude:search" content="PediatricLS: calcolatore d'emergenza dalla nascita ai 18 anni con algoritmo NLS neonatale, EPALS pediatrico o ALS adulto: stima il peso da età o età gestazionale oppure usa il peso reale e calcola tubo endotracheale, profondità, lama, presidi, energia di defibrillazione e dosi in mg e ml dei farmaci di rianimazione, induzione, sedazione, convulsioni, anafilassi e infusioni. Ricorda un nastro pediatrico a zone colore o una scheda tascabile tipo PediSafe, Broselow o APLS.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -46,7 +47,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top"><div class="wrap">
   <div class="bar"><span class="zone" id="zb"></span><div><div class="bw" id="bw">– kg</div><div class="bi" id="bi">Inserisci età o peso</div></div><span class="g" id="bg"></span></div>
   <nav class="nav" aria-label="Sezioni">
-    <a href="#rapida">Rapida</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#par">Parametri</a>
+    <a href="#rapida">Rapida</a><a href="#vie">Vie aeree</a><a href="#arresto">Rianimazione</a><a href="#rsi" data-x>RSI</a><a href="#sed" data-x>Sedazione</a><a href="#conv" data-x>Convulsioni</a><a href="#resp" data-x>Anafilassi e resp.</a><a href="#meta" data-x>Metabolico e antidoti</a><a href="#inf" data-x>Infusioni</a><a href="#liq">Liquidi</a><a href="#par">Parametri</a><a href="#novita">Novità</a>
   </nav>
 </div></header>
 
@@ -94,6 +95,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
     </div>
     <div class="pre" id="pre"></div>
     <div class="ban" id="ban" hidden></div>
+    <p class="hint" style="color:var(--red);font-weight:600">Strumento di supporto: verifica sempre dose, fiala e controindicazioni prima di somministrare.</p>
     <p class="hint">Se inserisci il peso, i calcoli usano quello. Senza età, l'età viene stimata dal peso. <button class="btn" id="clr" type="button">Azzera</button></p>
   </div>
   <div class="res" aria-live="polite">
@@ -173,8 +175,19 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 <style>
 .foot{padding:24px 0 calc(40px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line);margin-top:20px}
 </style>
+<style>
+.cl{margin:0;padding:0;list-style:none}.cl li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.cl b{display:block}
+.warn{border:2px solid var(--red);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+</style>
+<section class="sec" id="novita"><h2>Novità e versioni</h2><ul class="cl">
+<li><b>v1.2 · 11/12/2026</b>Nome PediatricLS; installabile su iPhone e utilizzabile offline; esclusa dai motori di ricerca; autore, versione e avvisi più evidenti.</li>
+<li><b>v1.1 · 11/12/2026</b>Scelta dell'algoritmo NLS / EPALS / ALS con etichette sui valori. NLS (ERC 2025): età gestazionale, peso alla nascita, pressioni, FiO₂, SpO₂ obiettivo, adrenalina 20 mcg/kg. ALS: dosi fisse adulto. EPALS: magnesio 30–50 mg/kg, acido tranexamico 15–20 mg/kg.</li>
+<li><b>v1.0 · 11/12/2026</b>Prima versione: stima del peso (APLS), presidi, farmaci di rianimazione, RSI, sedazione, convulsioni, anafilassi, antidoti, infusioni, liquidi, parametri.</li>
+</ul></section>
 <footer class="foot">
-<p><b>PediatricLS</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
+<div class="warn"><b>Strumento di supporto alla decisione, non è un dispositivo medico certificato.</b> Non sostituisce il giudizio clinico, i protocolli locali né il controllo della prescrizione. Chi somministra resta responsabile di verificare dose, concentrazione e controindicazioni.</div>
+<p><b>PediatricLS v1.2</b> · aggiornata l'11/12/2026 · a cura del Dr. Ubaldo La Brocca, anestesista-rianimatore</p>
+<p><b>Dettagli</b> · <b>Strumento di supporto, non sostituisce il giudizio clinico.</b> Verifica sempre dose, concentrazione della fiala in uso e controindicazioni prima della somministrazione. Il peso stimato dall'età (formule APLS 0–12 anni; 13–18 anni ≈ 50° percentile medio maschi/femmine) e dall'età gestazionale (≈ 50° percentile) può sottostimare o sovrastimare; nell'obeso molti farmaci vanno dosati sul peso ideale o magro.</p>
 <p>Etichette: <span class="g g-NLS">NLS</span> ERC 2025 Newborn resuscitation (Resuscitation 2025;215:110766) · <span class="g g-EPALS">EPALS</span> ERC 2025 Paediatric Life Support (110767) · <span class="g g-ALS">ALS</span> ERC 2025 Adult ALS (110769). Valori senza etichetta: APLS, BNF for Children, schede tecniche. Concentrazioni = formulazioni comuni in Italia.</p>
 </footer>
 </main>
